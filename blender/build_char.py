@@ -2,7 +2,7 @@ import bpy,bmesh,math,sys
 from mathutils import Vector,Matrix
 OUT=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else '.'
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=''+__import__('os').environ.get('UAL','UAL1.glb')+'')
+bpy.ops.import_scene.gltf(filepath=__import__('os').environ.get('UAL','UAL1.glb'))
 arm=[o for o in bpy.data.objects if o.type=='ARMATURE'][0]; arm.name='Rig'
 for o in list(arm.children): bpy.data.objects.remove(o,do_unlink=True)
 KEEP={'Idle_Loop','Idle_Talking_Loop','Drink','Walk_Loop','Celebration','Crying','Hit_Stomach','Sitting_Idle_Loop','Idle_LookAround_Loop','Idle_Tired_Loop','Interact','Death01','Jog_Fwd_Loop','A_TPose'}
@@ -71,36 +71,28 @@ for s in(1,-1):P(obj('Ear',ico(.05,1),M['skin'],HC+Vector((.205*s,.0,-.01)),(.5,
 P(obj('Nose',ico(.028,1),M['skin'],HC+Vector((0,-.2,-.02)),(1.1,1,.9)))
 for s in(1,-1):
     P(obj('Cheek',ico(.035,1),M['blush'],HC+Vector((.11*s,-.163,-.055)),(1.3,.25,.8)))
-    e=HC+Vector((.075*s,-.165,.03))
-    P(obj('EyeWhite',ico(.04,2),M['white'],e))
-    P(obj('Iris',ico(.026,2),M['iris'],e+Vector((0,-.03,0)),(1,.45,1)))
-    P(obj('Pupil',ico(.015,1),M['pupil'],e+Vector((0,-.037,0)),(1,.35,1)))
-    P(obj('Glint',ico(.006,1),M['hl'],e+Vector((.01*s,-.043,.011))))
+    e=HC+Vector((.072*s,-.158,.03))
+    P(obj('EyeWhite',ico(.038,2),M['white'],e,(1,.55,1.05)))
+    P(obj('Iris',ico(.026,2),M['iris'],e+Vector((0,-.017,0)),(1,.3,1)))
+    P(obj('Pupil',ico(.015,1),M['pupil'],e+Vector((0,-.022,0)),(1,.3,1)))
+    P(obj('Glint',ico(.006,1),M['hl'],e+Vector((.01*s,-.027,.011))))
     def brow(bm):
         bmesh.ops.create_cube(bm,size=1)
     P(obj('Brow',brow,M['brow'],HC+Vector((.075*s,-.19,.095)),(.065,.012,.014),(0,-.15*s,0)))
 # mouth controller (empty) - scale Z opens mouth
-mc=bpy.data.objects.new('MouthCtl',None);col.objects.link(mc);mc.scale=(1,1,.35);mc.location=HC+Vector((0,-.178,-.105));parts.append(mc)
+mc=bpy.data.objects.new('MouthCtl',None);col.objects.link(mc);mc.scale=(1,1,.35);mc.location=HC+Vector((0,-.172,-.1));parts.append(mc)
 def kid(o):o.location=o.location-mc.location;o.parent=mc;return o
-kid(obj('MouthIn',ico(.045,2),M['cav'],mc.location+Vector((0,.012,0)),(1,.45,.3)))
-kid(obj('Teeth',lambda bm:bmesh.ops.create_cube(bm,size=1),M['teeth'],mc.location+Vector((0,.0,.008)),(.05,.012,.012)))
-kid(obj('Tongue',ico(.025,1),M['tongue'],mc.location+Vector((0,.0,-.01)),(1.2,.8,.35)))
-def lip(bm):
-    bmesh.ops.create_cone(bm,cap_ends=False,segments=12,radius1=.04,radius2=.04,depth=.012)
-lipo=kid(obj('Lips',lip,M['lip'],mc.location+Vector((0,-.003,0)),(1,1,.3),(math.pi/2,0,0)))
-sol=lipo.modifiers.new('sol','SOLIDIFY');sol.thickness=.012
+kid(obj('MouthIn',ico(.04,2),M['cav'],mc.location+Vector((0,.004,0)),(1,.18,.42)))
+kid(obj('Teeth',ico(.03,1),M['teeth'],mc.location+Vector((0,.006,.01)),(1,.2,.25)))
+kid(obj('Tongue',ico(.024,1),M['tongue'],mc.location+Vector((0,.006,-.01)),(1.1,.2,.4)))
+kid(obj('LipTop',ico(.03,1),M['lip'],mc.location+Vector((0,-.004,.017)),(1.45,.22,.18)))
+kid(obj('LipBot',ico(.028,1),M['lip'],mc.location+Vector((0,-.004,-.018)),(1.3,.25,.22)))
 # hair
-cap=P(obj('HairCap',uv(.225,14,9),M['hair'],HC+Vector((0,.012,.025)),(1.02,1.0,1.04)))
-bm=bmesh.new();bm.from_mesh(cap.data)
-bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.co.z< -.02 + (0.06 if v.co.y<0 else -.12)],context='VERTS');bm.to_mesh(cap.data);bm.free()
-sol=cap.modifiers.new('sol','SOLIDIFY');sol.thickness=.02
-import random;random.seed(3)
-for i in range(9):
-    a=-1.0+i*.25
-    P(obj('Bang',ico(.05,1),M['hair'],HC+Vector((math.sin(a)*.17,-math.cos(a)*.16,.13-abs(a)*.03)),(1,.6,.75),(.4,a*.3,a*.5)))
-for i in range(8):
-    a=i/8*math.tau
-    P(obj('Tuft',ico(.07,1),M['hair'],HC+Vector((math.cos(a)*.1,math.sin(a)*.1+.02,.19+random.random()*.02)),(1,1,.7),(random.random(),random.random(),0)))
+P(obj('HairMain',ico(.222,2),M['hair'],HC+Vector((0,.05,.085)),(1.03,1.0,.86)))
+for i in range(5):
+    a=-.7+i*.35
+    P(obj('Bang',ico(.075,1),M['hair'],HC+Vector((math.sin(a)*.15,-.15+abs(a)*.04,.135-abs(a)*.03)),(1.1,.55,.55),(.5,0,a*.6)))
+for s_ in(1,-1):P(obj('Side',ico(.07,1),M['hair'],HC+Vector((.19*s_,.02,.07)),(.5,1.1,1.0)))
 # parent head parts to Head bone
 bpy.context.view_layer.update()
 for o in parts+[]:
