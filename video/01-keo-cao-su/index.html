@@ -1,0 +1,88 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000}
+#sub{position:absolute;left:60px;right:60px;top:1250px;text-align:center;font:900 66px/1.15 Arial,sans-serif;color:#fff;
+-webkit-text-stroke:10px #000;paint-order:stroke fill;text-transform:uppercase}
+#hook{position:absolute;left:50px;right:50px;top:170px;text-align:center;font:900 72px/1.15 Arial;color:#ffe14a;-webkit-text-stroke:10px #000;paint-order:stroke fill}
+#big{position:absolute;width:100%;top:620px;text-align:center;font:900 190px Arial;color:#fff;-webkit-text-stroke:14px #000;paint-order:stroke fill}
+</style>
+<script src="data.js"></script><script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js"}}</script></head>
+<body><div id="hook"></div><div id="big"></div><div id="sub"></div>
+<script type="module">
+import * as THREE from 'three';
+const LINES=window.LINES, DUR=window.DUR;
+const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+R.setSize(1080,1920);R.setPixelRatio(1);document.body.prepend(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color('#8fd3ff');
+const C=new THREE.PerspectiveCamera(40,1080/1920,0.05,100);
+S.add(new THREE.HemisphereLight('#ffffff','#556',1.6));
+const dl=new THREE.DirectionalLight('#fff',2.2);dl.position.set(3,6,5);S.add(dl);
+const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,flatShading:true,roughness:.8,...o});
+// floor
+const fl=new THREE.Mesh(new THREE.CylinderGeometry(6,6,.2,8),M('#7bc96f'));fl.position.y=-3.1;S.add(fl);
+// body (translucent skin)
+const skin=M('#f2b48a',{transparent:true,opacity:1});
+const body=new THREE.Group();S.add(body);
+const torso=new THREE.Mesh(new THREE.CylinderGeometry(.85,.7,2.6,7),skin);torso.position.y=-.2;body.add(torso);
+const head=new THREE.Mesh(new THREE.IcosahedronGeometry(.75,1),skin);head.position.y=1.85;body.add(head);
+const neck=new THREE.Mesh(new THREE.CylinderGeometry(.28,.3,.4,6),skin);neck.position.y=1.15;body.add(neck);
+const eyeM=M('#222');for(const x of[-.25,.25]){const e=new THREE.Mesh(new THREE.IcosahedronGeometry(.09,0),eyeM);e.position.set(x,2.0,.66);body.add(e)}
+const jaw=new THREE.Mesh(new THREE.BoxGeometry(.4,.1,.1),M('#a0413a'));jaw.position.set(0,1.62,.68);body.add(jaw);
+for(const s of[-1,1]){const a=new THREE.Mesh(new THREE.CylinderGeometry(.2,.17,2.2,6),skin);a.position.set(s*1.05,-.1,0);a.rotation.z=s*.12;body.add(a);
+const l=new THREE.Mesh(new THREE.CylinderGeometry(.25,.2,1.6,6),M('#3b5bdb'));l.position.set(s*.35,-2.3,0);body.add(l)}
+const shirt=new THREE.Mesh(new THREE.CylinderGeometry(.88,.73,1.6,7),M('#ff6b6b',{transparent:true}));shirt.position.y=.2;body.add(shirt);
+// organs
+const inner=new THREE.Group();body.add(inner);
+const esoC=new THREE.CatmullRomCurve3([new THREE.Vector3(0,1.6,.4),new THREE.Vector3(0,1.2,.1),new THREE.Vector3(0,.7,.05),new THREE.Vector3(.15,.35,.1)]);
+inner.add(new THREE.Mesh(new THREE.TubeGeometry(esoC,20,.08,6),M('#e8868a')));
+const stom=new THREE.Mesh(new THREE.IcosahedronGeometry(.42,1),M('#f08a9b',{transparent:true,opacity:.75}));stom.scale.set(1.2,.8,.8);stom.position.set(.25,.15,.1);inner.add(stom);
+const ip=[];for(let i=0;i<=40;i++){const t=i/40;const a=t*Math.PI*7;ip.push(new THREE.Vector3(Math.sin(a)*.45*(1-t*.2)+.0,-.25-t*1.05,Math.cos(a)*.15+.1))}
+ip.push(new THREE.Vector3(0,-1.45,.05));
+const intC=new THREE.CatmullRomCurve3(ip);
+const intMat=M('#f7a6a6',{transparent:true,opacity:.8});
+const intes=new THREE.Mesh(new THREE.TubeGeometry(intC,300,.075,6),intMat);inner.add(intes);
+// gum
+const gum=new THREE.Mesh(new THREE.IcosahedronGeometry(.09,0),M('#ff4fd8',{emissive:'#ff00c8',emissiveIntensity:.35}));inner.add(gum);
+const extra=[];for(let i=0;i<6;i++){const g=gum.clone();g.visible=false;inner.add(g);extra.push(g)}
+// acid particles
+const acid=[];for(let i=0;i<40;i++){const p=new THREE.Mesh(new THREE.IcosahedronGeometry(.025,0),M('#7dff4a',{emissive:'#3f0',emissiveIntensity:.5}));p.visible=false;inner.add(p);acid.push({p,a:Math.random()*6.28,b:Math.random()*6.28,r:.15+Math.random()*.2})}
+// polymer chain
+const chain=new THREE.Group();for(let i=0;i<14;i++){const b=new THREE.Mesh(new THREE.IcosahedronGeometry(.035,0),M(i%2?'#ff4fd8':'#ffd84f'));b.position.set((i-6.5)*.055,Math.sin(i)*.03,0);chain.add(b)}
+chain.visible=false;inner.add(chain);
+const start=[0];for(const d of DUR)start.push(start.at(-1)+d);
+window.TOTAL=start.at(-1);
+const ease=x=>x<.5?2*x*x:1-(-2*x+2)**2/2,lerp=(a,b,t)=>a+(b-a)*t;
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+function cam(pos,look){C.position.copy(pos);C.lookAt(look)}
+const stomP=V(.25,.15,.1);
+window.renderAt=t=>{
+ let k=0;while(k<DUR.length-1&&t>=start[k+1])k++;
+ const u=Math.min(1,(t-start[k])/DUR[k]),e=ease(u);
+ document.getElementById('sub').textContent=LINES[k];
+ document.getElementById('hook').textContent=t<start[1]||k==10?'NUỐT KẸO CAO SU THÌ SAO?':'';
+ document.getElementById('big').textContent=k==7?Math.floor(lerp(0,3,u))+' NGÀY':'';
+ const xray=k>=1&&k<=9; skin.opacity=xray?.22:1;skin.depthWrite=!xray;shirt.material.opacity=xray?.12:1;shirt.material.depthWrite=!xray;
+ inner.visible=xray||k==0||k==10;
+ S.background.set(k==7?(Math.sin(u*Math.PI*6)>0?'#8fd3ff':'#1b1f4a'):(k==9?'#ffb3b3':'#8fd3ff'));
+ jaw.scale.y=1+((k==0||k==10)?Math.abs(Math.sin(t*9))*2.5:0);
+ acid.forEach(o=>o.p.visible=false);chain.visible=false;extra.forEach(g=>g.visible=false);
+ intMat.color.set('#f7a6a6');intes.scale.set(1,1,1);gum.visible=true;gum.scale.setScalar(1);
+ const gumAt=p=>gum.position.copy(p),g=gum.position;
+ const mouth=V(0,1.62,.62);
+ switch(k){
+ case 0:gumAt(mouth);gum.visible=false;cam(V(lerp(.5,0,e),1.8,lerp(4.2,3,e)),V(0,1.75,0));break;
+ case 1:gumAt(esoC.getPoint(e*.3));cam(V(.9,1.6,2.4),V(0,1.4,0));break;
+ case 2:gumAt(e<.8?esoC.getPoint(.3+e/.8*.7):esoC.getPoint(1).lerp(stomP,(e-.8)/.2));cam(V(.9,lerp(1.4,.3,e),lerp(2.4,1.6,e)),V(.1,lerp(1.2,.2,e),0));break;
+ case 3:gumAt(stomP);gum.rotation.y=t;acid.forEach((o,i)=>{const r=o.r*(1-u*.4);o.p.visible=true;o.p.position.set(stomP.x+Math.cos(o.a+t*2)*r,stomP.y+Math.sin(o.b+t*3)*r*.6,stomP.z+Math.sin(o.a+t)*r*.5)});gum.scale.setScalar(1+.15*Math.sin(t*20));cam(V(.6,.35,1.5),stomP);break;
+ case 4:gumAt(stomP);chain.visible=true;chain.position.copy(stomP).add(V(0,.0,.2));chain.rotation.z=Math.sin(t*2)*.3;chain.children.forEach((b,i)=>b.position.y=Math.sin(i+t*4)*.03);cam(V(.25,.2,1.2),V(.25,.15,.2));break;
+ case 5:{gumAt(intC.getPoint(.02));const s=1+.08*Math.sin(t*10);intes.scale.set(s,1,s);cam(V(.3,-.5,3),V(0,-.75,0));break}
+ case 6:gumAt(intC.getPoint(.02+e*.9));cam(V(g.x+.4,g.y+.2,g.z+1.5),g.clone());break;
+ case 7:gumAt(intC.getPoint(.92));gum.visible=false;body.rotation.y=0;cam(V(0,.3,4),V(0,.2,0));break;
+ case 8:gumAt(e<.4?intC.getPoint(.92+e/.4*.08):V(0,lerp(-1.45,-3,(e-.4)/.6),.05));cam(V(.8,-1.6,2.2),V(0,-1.7,0));break;
+ case 9:{gumAt(intC.getPoint(.5));extra.forEach((x,i)=>{x.visible=true;x.position.copy(intC.getPoint(.5)).add(V(Math.cos(i)*.06*(1-e)+(i%3-1)*.04,Math.sin(i*2)*.06*(1-e),(i%2)*.04))});
+  intMat.color.set(new THREE.Color('#f7a6a6').lerp(new THREE.Color('#e01818'),e));const p=intC.getPoint(.5);cam(V(p.x+.3,p.y+.1,p.z+1.3),p);break}
+ case 10:gum.visible=false;cam(V(lerp(0,.5,e),1.8,lerp(3,4.2,e)),V(0,1.75,0));break;
+ }
+ R.render(S,C);
+};
+window.ready=true;
+</script></body></html>
